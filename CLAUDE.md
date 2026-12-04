@@ -4,7 +4,7 @@ nf-dcqc (`sage/dcqc`) is a Nextflow DSL2 pipeline that runs Data Curator QC (DCQ
 
 ## Stack
 
-- Nextflow DSL2. The supported Nextflow range is declared in `manifest.nextflowVersion` (`nextflow.config`) — read it there for the exact bound. An upper cap exists because Nextflow's strict config parser (default since 26.04.0) rejects this repo's Groovy patterns (see Constraints).
+- Nextflow DSL2. The minimum Nextflow version is declared in `manifest.nextflowVersion` (`nextflow.config`) — read it there for the exact bound. There is no upper cap, but Nextflow ≥26.04.0 only works with the legacy parser (`NXF_SYNTAX_PARSER=v1`), because the strict parser (default since 26.04.0) rejects this repo's Groovy patterns (see Constraints).
 - Groovy: `lib/*.groovy`, standard nf-core template helper classes.
 - Python: `bin/check_samplesheet.py` (Black line-length 120, isort black profile via `pyproject.toml`) — currently dead code, not invoked anywhere (see Anti-Patterns).
 - Execution profiles: `docker`, `singularity`, `podman`, `shifter`, `charliecloud`, `conda`, `mamba`, `debug`, `arm`, `gitpod`, `local`, `test`, `test_full`.
@@ -12,9 +12,11 @@ nf-dcqc (`sage/dcqc`) is a Nextflow DSL2 pipeline that runs Data Curator QC (DCQ
 ## Commands
 
 ```bash
-# Verify the installed Nextflow is within the supported range before running anything below
-# (must be >=22.10.4 and <=25.10.0 — see Constraints; 26.x+ breaks this pipeline)
+# Check the installed Nextflow version before running anything below (see Constraints)
 nextflow -version
+
+# Required on Nextflow >=26.04.0 only: fall back to the legacy parser
+export NXF_SYNTAX_PARSER=v1
 
 # Set the Synapse credential once per machine (never do this on the user's behalf)
 nextflow secrets set SYNAPSE_AUTH_TOKEN <token>
@@ -50,9 +52,9 @@ There is no unit test framework (no nf-test); correctness is checked only by run
 
 ## Constraints
 
-- **Never raise the upper bound in `manifest.nextflowVersion` (`nextflow.config`) or otherwise assume Nextflow ≥26.04 is supported.** Nextflow's strict config parser (default since 26.04.0) rejects the bare `def check_max(obj, type) { ... }` function at `nextflow.config:184` and other 2022-era Groovy patterns throughout `lib/` and `workflows/dcqc.nf`. Because: a full migration was attempted (commit `8b32ac9`), hit two confirmed unfixed Nextflow bugs (nextflow-io/nextflow#5261, #804), and was reverted the same day (commit `7883a67`) as incomplete/unverified. Tracked in Jira DPE-1808 and still-open PR #22. If asked to attempt this migration again, read PR #22's description and `git show 8b32ac9` first — they map the exact pitfalls.
+- **The pipeline is not strict-syntax compatible; Nextflow ≥26.04.0 runs it only with `NXF_SYNTAX_PARSER=v1` set by the user.** The former `<=25.10.0` cap in `manifest.nextflowVersion` was removed in favor of this workaround, documented in the README Quick Start note — keep that note in sync with any version change. `NXF_SYNTAX_PARSER` is read before any config is parsed, so it cannot be set from `nextflow.config` (e.g. the `env {}` scope); it must come from the user's shell, a wrapper, or the Seqera Platform compute environment/pre-run script. Nextflow deprecated the `v1` parser in 26.04 (verified in CI on the 26.x matrix entry in `.github/workflows/ci.yml`); when a release removes it, this pipeline will stop working on that release. Nextflow's strict parser rejects the bare `def check_max(obj, type) { ... }` function at `nextflow.config:184` and other 2022-era Groovy patterns throughout `lib/` and `workflows/dcqc.nf`. Because: a full migration was attempted (commit `8b32ac9`), hit two confirmed unfixed Nextflow bugs (nextflow-io/nextflow#5261, #804), and was reverted the same day (commit `7883a67`) as incomplete/unverified. Tracked in Jira DPE-1808 and still-open PR #22. If asked to attempt this migration again, read PR #22's description and `git show 8b32ac9` first — they map the exact pitfalls.
 - **Never set, request, or hardcode `SYNAPSE_AUTH_TOKEN`.** It is a per-machine credential the user sets themselves via `nextflow secrets set` — treat it as entirely out of scope to touch.
-- CI (`.github/workflows/ci.yml`) tests the `NXF_VER` matrix at both ends of the range declared in `manifest.nextflowVersion` — check that file for the exact values. A green CI run confirms the pipeline works within that range, but says nothing about Nextflow versions above the declared cap.
+- CI (`.github/workflows/ci.yml`) tests the `NXF_VER` matrix at the minimum version declared in `manifest.nextflowVersion`, at the former upper cap (25.10.0, a legacy-parser-default release), and at a 26.x release with `NXF_SYNTAX_PARSER: v1` set via the matrix `include` entry — check that file for the exact values. When bumping the 26.x entry, keep its `NXF_SYNTAX_PARSER` key. A green CI run says nothing about Nextflow versions outside the matrix, or about any version with the strict (`v2`) parser.
 
 ## Anti-Patterns — Do NOT
 
@@ -65,5 +67,5 @@ There is no unit test framework (no nf-test); correctness is checked only by run
 ## Related Systems
 
 - `ghcr.io/sage-bionetworks-workflows/py-dcqc` — the actual QC engine, a separate repo/container. Every `dcqc <subcommand>` call in `modules/local/*.nf` depends on its CLI contract; coordinate changes there.
-- Sage's Seqera Platform (Tower) instance — the production runner, currently on a Nextflow release implying ~25.10.2 client version. This is the practical version ceiling behind the constraint above; check for updates to that instance before attempting a Nextflow-version migration here.
-- Jira DPE-1808, GitHub PR #22 ("Updated workflow to work with newer versions of Nextflow"), PR #25 ("Cap Nextflow version at 25.10.0"), PR #24 ("Fix linting issues" — attempted and reverted the `nextflow_schema.json` draft 2020-12 change for the reason above) — active, unresolved threads on the version-compatibility problem. Check these before touching `nextflow.config`, `main.nf`, `lib/`, or `nextflow_schema.json`.
+- Sage's Seqera Platform (Tower) instance — the production runner, currently on a Nextflow release implying ~25.10.2 client version. It uses the legacy parser by default, so it needs no `NXF_SYNTAX_PARSER` setting; if that instance moves to ≥26.04, set `NXF_SYNTAX_PARSER=v1` in its compute environment or pre-run script. Check for updates to that instance before attempting a Nextflow-version migration here.
+- Jira DPE-1808, GitHub PR #22 ("Updated workflow to work with newer versions of Nextflow"), PR #25 ("Cap Nextflow version at 25.10.0" — this cap has since been removed in favor of `NXF_SYNTAX_PARSER=v1`), PR #24 ("Fix linting issues" — attempted and reverted the `nextflow_schema.json` draft 2020-12 change for the reason above) — active, unresolved threads on the version-compatibility problem. Check these before touching `nextflow.config`, `main.nf`, `lib/`, or `nextflow_schema.json`.
