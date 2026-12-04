@@ -26,9 +26,13 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        NXF_VER:
-          - "22.10.4"
-          - "25.10.0"
+        include:
+          - NXF_VER: "22.10.4"
+          - NXF_VER: "25.10.0"
+          # Nextflow >=26.04 defaults to the strict parser, which this pipeline does not support.
+          # This entry checks the NXF_SYNTAX_PARSER=v1 workaround in the README.
+          - NXF_VER: "26.10.7"
+            NXF_SYNTAX_PARSER: "v1"
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@v7.0.1
@@ -41,6 +45,10 @@ jobs:
       - name: Run pipeline with test data
         env:
           SYNAPSE_AUTH_TOKEN: ${{ secrets.SYNAPSE_AUTH_TOKEN }}
+          MATRIX_SYNTAX_PARSER: ${{ matrix.NXF_SYNTAX_PARSER }}
         run: |
+          if [ -n "${MATRIX_SYNTAX_PARSER}" ]; then
+            export NXF_SYNTAX_PARSER="${MATRIX_SYNTAX_PARSER}"
+          fi
           nextflow secrets set SYNAPSE_AUTH_TOKEN "${SYNAPSE_AUTH_TOKEN}"
           nextflow run ${GITHUB_WORKSPACE} -profile test,docker --outdir ./results
