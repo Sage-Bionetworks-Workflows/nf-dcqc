@@ -1,5 +1,9 @@
-url,file_type,md5_checksum
-syn://syn41864974,TXT,38b86a456d1f441008986c6f798d5ef9
-syn://syn41864977,TXT,make-status-amber
-syn://syn43716055,TIFF,38b86a456d1f441008986c6f798d5ef9
-syn://syn43716711,TIFF,a542e9b744bedcfd874129ab0f98c4ff
+dcqc_grouping,url,file_type,md5_checksum
+,syn://syn41864974,TXT,38b86a456d1f441008986c6f798d5ef9
+,syn://syn41864977,TXT,make-status-amber
+,syn://syn43716055,TIFF,38b86a456d1f441008986c6f798d5ef9
+,syn://syn43716711,TIFF,a542e9b744bedcfd874129ab0f98c4ff
+,syn://syn78976810,FASTQ,36cbbe42e44b6c9d7617b2ee09e474ca
+1,syn://syn78976806,FASTQ,c48072a8a802db44bf4a2e768ffc3f33
+1,syn://syn78976807,FASTQ,4f6354ce23c70b67d4d5ad25eff301a4
+,syn://syn78976805,FASTQ,b748fe72e8d9114025cc18a1a86df863
