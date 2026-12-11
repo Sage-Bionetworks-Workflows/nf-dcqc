@@ -36,6 +36,7 @@ if (params.input) { ch_input = file(params.input) } else { exit 1, 'Input sample
 // Local Modules
 
 // Local Subworkflows
+include { STAGE_INPUTS } from '../subworkflows/local/stage_inputs'
 include { PREPARE_TESTS } from '../subworkflows/local/prepare_tests'
 include { INTERNAL_TESTS } from '../subworkflows/local/internal_tests'
 include { EXTERNAL_TESTS } from '../subworkflows/local/external_tests'
@@ -65,15 +66,18 @@ workflow DCQC {
 
     ch_versions = Channel.empty()
 
-    PREPARE_TESTS(ch_input)
+    // Nextflow downloads the input files (syn:// via the nf-synapse plugin); dcqc only sees local copies
+    STAGE_INPUTS(ch_input)
 
-    INTERNAL_TESTS(PREPARE_TESTS.out.internal)
+    PREPARE_TESTS(STAGE_INPUTS.out.samplesheet, STAGE_INPUTS.out.files)
 
-    EXTERNAL_TESTS(PREPARE_TESTS.out.external)
+    INTERNAL_TESTS(PREPARE_TESTS.out.internal, PREPARE_TESTS.out.target_files)
+
+    EXTERNAL_TESTS(PREPARE_TESTS.out.external, PREPARE_TESTS.out.target_files)
 
     ch_tests_computed = INTERNAL_TESTS.out.mix(EXTERNAL_TESTS.out)
 
-    ch_summary = PREPARE_REPORTS(ch_tests_computed, ch_input)
+    ch_summary = PREPARE_REPORTS(ch_tests_computed, STAGE_INPUTS.out.samplesheet, ch_input, STAGE_INPUTS.out.mapping)
 
 }
 

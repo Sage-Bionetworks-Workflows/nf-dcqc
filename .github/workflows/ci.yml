@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        # The nf-synapse plugin needs >=25.10.0 and manifest.nextflowVersion caps at 25.10.0
         NXF_VER:
-          - "22.10.4"
           - "25.10.0"
     steps:
       - name: Check out pipeline code

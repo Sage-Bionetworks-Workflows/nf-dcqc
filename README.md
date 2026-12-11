@@ -1,6 +1,6 @@
 [![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 
-[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A522.10.4%2C%E2%89%A425.10.0-23aa62.svg)](https://www.nextflow.io/)
+[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-25.10.0-23aa62.svg)](https://www.nextflow.io/)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
@@ -20,6 +20,8 @@ On release, automated continuous integration tests run the pipeline on a full-si
 
 ## Pipeline summary
 
+1. Stage Inputs
+   - Nextflow downloads every file in the input CSV: `syn://` URIs through the [nf-synapse plugin](https://github.com/Sage-Bionetworks-Workflows/nf-synapse-plugin), cloud URIs and local paths natively. `dcqc` only ever reads the local copies staged into its tasks.
 1. Prepare Tests
    - Create targets (`dcqc create-targets`) - Generates target specifications from input CSV
    - Create tests (`dcqc create-tests`) - Creates test specifications for each target
@@ -33,13 +35,18 @@ On release, automated continuous integration tests run the pipeline on a full-si
    - Create test suites (`dcqc create-suite`) - Groups test results by target
    - Combine test suites (`dcqc combine-suites`) - Aggregates results across all test suites
    - Update input CSV (`dcqc update-csv`) - Updates the original input CSV with test results
+   - Restore URLs - Puts the original URLs back into `output.csv` and `suites.json`
 
 ## Pipeline Flow
 
 ```mermaid
   flowchart LR;
+    subgraph STAGE INPUTS;
+    S[LOCALIZE SAMPLESHEET];
+    end;
     subgraph PREPARE TESTS;
-    A[CREATE TARGETS]-->B[CREATE TESTS];
+    S-->A[CREATE TARGETS];
+    A-->B[CREATE TESTS];
     end;
     subgraph INTERNAL TESTS;
     B-->C[COMPUTE TEST];
@@ -54,19 +61,20 @@ On release, automated continuous integration tests run the pipeline on a full-si
     F-->G;
     G-->H[COMBINE SUITES];
     H-->I[UPDATE INPUT CSV];
+    I-->J[RESTORE URLS];
     end;
 ```
 
 ## Quick Start
 
-1. Install [`Nextflow`](https://www.nextflow.io/docs/latest/getstarted.html#installation) (`>=22.10.4`, `<=25.10.0`)
+1. Install [`Nextflow`](https://www.nextflow.io/docs/latest/getstarted.html#installation) `25.10.0` exactly
 
    > **Note**
-   > Nextflow `>25.10.0` (incl. edge releases) fails with `Config parsing failed` due to its stricter config parser.
+   > The nf-synapse plugin requires Nextflow `>=25.10.0`, and Nextflow `>25.10.0` (incl. edge releases) fails with `Config parsing failed` due to its stricter config parser.
 
 2. Install any of [`Docker`](https://docs.docker.com/engine/installation/), [`Singularity`](https://www.sylabs.io/guides/3.0/user-guide/) (you can follow [this tutorial](https://singularity-tutorial.github.io/01-installation/)), [`Podman`](https://podman.io/), [`Shifter`](https://nersc.gitlab.io/development/shifter/how-to-use/) or [`Charliecloud`](https://hpc.github.io/charliecloud/) for full pipeline reproducibility _(you can use [`Conda`](https://conda.io/miniconda.html) both to install Nextflow itself and also to manage software within pipelines. Please only use it within pipelines as a last resort; see [docs](https://nf-co.re/usage/configuration#basic-configuration-profiles))_.
 
-3. Add your Synapse token as a nextflow secret
+3. Add your Synapse token as a nextflow secret (the nf-synapse plugin reads it to download `syn://` files)
 
    ```bash
    nextflow secrets set SYNAPSE_AUTH_TOKEN <token>
