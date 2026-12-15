@@ -7,3 +7,4 @@ dcqc_grouping,url,file_type,md5_checksum
 1,syn://syn78976806,FASTQ,c48072a8a802db44bf4a2e768ffc3f33
 1,syn://syn78976807,FASTQ,4f6354ce23c70b67d4d5ad25eff301a4
 ,syn://syn78976805,FASTQ,b748fe72e8d9114025cc18a1a86df863
+,syn://syn79120606,CELLRANGER-MATRIX,77798a6f00409b7d0a09a20406b9c156
