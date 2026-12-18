@@ -1,7 +1,7 @@
 process RUN_PROCESS {
     tag "$target_id"
     cpus "${cpus}"
-    memory "${memory}"
+    memory "${memory} GB"
     container "${container}"
 
     input:
