@@ -23,7 +23,9 @@ workflow PREPARE_TESTS {
         | transpose
         | map { target_id, test ->
             parsed = Utils.parseJson(test)
-            [ parsed.is_external_test, [ target_id, test ] ]
+            // A skipped external test needs no container; COMPUTE_TEST keeps its "skipped" status
+            def is_external = parsed.is_external_test && parsed.status != "skipped"
+            [ is_external, [ target_id, test ] ]
         }
 
     ch_tests_split =
