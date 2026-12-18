@@ -27,7 +27,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - NXF_VER: "22.10.4"
+          - NXF_VER: "24.04.0"
           - NXF_VER: "25.10.0"
           # Nextflow >=26.04 defaults to the strict parser, which this pipeline does not support.
           # This entry checks the NXF_SYNTAX_PARSER=v1 workaround in the README.
